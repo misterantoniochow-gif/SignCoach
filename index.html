@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SignCoach</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <div class="brand">🤟 <b>SignCoach</b><span>V7 • ASL practice</span></div>
+  <nav class="tabs" role="tablist" aria-label="Practice mode">
+    <button role="tab" class="tab active" data-mode="letters" aria-selected="true">Letters</button>
+    <button role="tab" class="tab" data-mode="words" aria-selected="false">Words</button>
+    <button role="tab" class="tab" data-mode="phrases" aria-selected="false">Phrases</button>
+  </nav>
+  <div class="headRight">
+    <label class="handPick">Signing hand
+      <select id="handSelect"><option value="right">Right</option><option value="left">Left</option></select>
+    </label>
+    <div id="engine" class="status loading">Loading hand tracker…</div>
+  </div>
+</header>
+
+<main>
+  <aside class="card targetCard">
+    <div class="eyebrow" id="targetEyebrow">CURRENT LETTER</div>
+    <div class="targetRow">
+      <div id="targetGlyph" class="bigLetter">B</div>
+      <div class="targetText">
+        <h1 id="targetName">Letter B</h1>
+        <p id="targetSub"></p>
+        <span id="trickyBadge" class="badge" hidden title="The camera can't always see a tucked thumb">Tricky for the camera</span>
+      </div>
+    </div>
+
+    <div class="guide">
+      <canvas id="guideCanvas" aria-label="Shape guide drawing"></canvas>
+      <div class="guideSide">
+        <div class="eyebrow">HOW TO SIGN IT</div>
+        <ol id="steps" class="steps"></ol>
+        <button id="turnBtn" class="tiny">↻ Side view</button>
+      </div>
+    </div>
+
+    <div id="modeBar" class="modeBar" hidden></div>
+
+    <section id="panel-letters" class="modePanel">
+      <div id="letterButtons" class="letters" aria-label="Choose a letter to practice"></div>
+      <button id="practiceBtn" class="secondary">Start practice session (5 letters)</button>
+    </section>
+
+    <section id="panel-words" class="modePanel" hidden>
+      <div class="chips" role="radiogroup" aria-label="Word level">
+        <button class="chip active" data-level="easy">Easy</button>
+        <button class="chip" data-level="doubles">Double letters</button>
+        <button class="chip" data-level="challenge">J · Z · Q</button>
+      </div>
+      <button id="wordBtn" class="secondary">New word</button>
+      <form id="nameForm" class="nameForm">
+        <input id="nameInput" maxlength="14" placeholder="Your name" autocomplete="off" aria-label="Your name">
+        <button class="secondary">Spell my name</button>
+      </form>
+    </section>
+
+    <section id="panel-phrases" class="modePanel" hidden>
+      <div id="phraseList" class="phraseList"></div>
+      <p id="faceStatus" class="note"></p>
+    </section>
+
+    <button id="cameraBtn" class="primary" disabled>Enable camera</button>
+  </aside>
+
+  <section class="card cameraCard">
+    <div class="camera">
+      <video id="video" autoplay playsinline muted></video>
+      <canvas id="canvas"></canvas>
+      <canvas id="labels"></canvas>
+      <div id="cameraMessage">Waiting for hand tracker…</div>
+      <div id="pausedOverlay" class="pausedOverlay" hidden>Paused<br><small>Come back to this tab to keep practicing</small></div>
+    </div>
+
+    <div class="scoreRow">
+      <div><span class="muted">LIVE MATCH</span><div id="score" class="score">—</div></div>
+      <div class="lockPanel">
+        <div class="lockTop"><b id="lockLabel">Hold the shape steady</b><span id="lockPct">0%</span></div>
+        <div class="lockTrack"><div id="lockBar"></div></div>
+      </div>
+    </div>
+    <div id="lockedBanner" class="lockedBanner" role="status" aria-live="polite"></div>
+
+    <div id="coach" class="coach idle" aria-live="polite">
+      <div id="coachHeadline" class="coachHeadline">Enable your camera, then hold one hand inside the frame.</div>
+      <ol id="coachItems" class="coachItems"></ol>
+    </div>
+
+    <div id="checks" class="fingerGrid" aria-label="Handshape checklist"></div>
+    <div id="debug" class="debug" hidden></div>
+  </section>
+
+  <section class="card progressCard">
+    <div class="sectionTitle">
+      <div><div class="eyebrow">ON THIS DEVICE</div><h2>Practice progress</h2></div>
+      <button id="resetBtn" class="tiny">Reset progress</button>
+    </div>
+    <div class="stats">
+      <div><b id="attempts">0</b><span>signs completed</span></div>
+      <div><b id="accuracy">—</b><span>average match</span></div>
+      <div><b id="speed">—</b><span>average time to sign (last 20)</span></div>
+      <div><b id="strongest">—</b><span>strongest letter</span></div>
+    </div>
+    <h3 class="subhead">Letter mastery <small>tap a letter to practice it</small></h3>
+    <div id="mastery" class="mastery"></div>
+    <h3 class="subhead">Recent</h3>
+    <div id="history" class="history"></div>
+  </section>
+</main>
+
+<div id="completeModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="completeTitle">
+  <div class="modalBox">
+    <div class="celebrate">🎉</div>
+    <h2 id="completeTitle">Practice complete!</h2>
+    <p id="summaryLine"></p>
+    <div class="resultHero">
+      <div><b id="sessionAvg">—</b><span>average match</span></div>
+      <div><b id="sessionSpeed">—</b><span>average time per sign</span></div>
+      <div><b id="sessionBest">—</b><span>best</span></div>
+      <div><b id="sessionNeeds">—</b><span>practice next</span></div>
+    </div>
+    <div id="sessionResults" class="sessionResults"></div>
+    <div class="modalActions">
+      <button id="againBtn" class="primary">Practice again</button>
+      <button id="doneBtn" class="secondary">Done</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Prototype only • Video is processed on your device and never uploaded • Sign content and feedback should be reviewed with qualified Deaf/ASL instructors.
+  <button id="debugBtn" class="linkBtn">Tuning view</button>
+</footer>
+
+<script>
+  // ES modules can't load from file:// — explain how to run it instead of failing silently.
+  if (location.protocol === "file:") {
+    document.getElementById("engine").textContent = "Open through a local server";
+    document.getElementById("engine").className = "status bad";
+    document.getElementById("cameraMessage").innerHTML =
+      '<span class="setupHelp">SignCoach has to run from a local web server.<br>In this folder run <code>python3 -m http.server 8000</code><br>then open <code>http://localhost:8000</code></span>';
+  }
+</script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
